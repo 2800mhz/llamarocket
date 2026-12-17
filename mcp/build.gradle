@@ -1,0 +1,64 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'checkstyle'
+    id 'org.gradlex.extra-java-module-info' version '1.13.1'
+}
+
+application {
+    mainClass = 'info.openrocket.mcp.McpMain'
+    applicationDefaultJvmArgs = ['-Djava.awt.headless=true']
+}
+
+checkstyle {
+    ignoreFailures = false
+    maxWarnings = 0
+}
+
+java {
+    // Must be disabled in order to use the gradle-modules-plugin
+    modularity.inferModulePath = false
+}
+
+def buildProperties = new Properties()
+file('../core/src/main/resources/build.properties').withInputStream { buildProperties.load(it) }
+group = 'info.openrocket'
+version = buildProperties['build.version']
+
+repositories {
+    mavenCentral()
+}
+
+// The MCP SDK ships Automatic-Module-Names instead of module-info.class files in
+// mcp-core / mcp-json-jackson3; both are real modules at runtime (verified), so no
+// patching is required.  failOnMissingModuleInfo keeps transitive jars without a
+// module name from failing the build.
+extraJavaModuleInfo {
+    failOnMissingModuleInfo = false
+    skipLocalJars = true
+    automaticModule('obj-0.4.0.jar', 'de.javagl.obj')
+}
+
+dependencies {
+    implementation project(path: ':core', configuration: 'default')
+
+    implementation 'io.modelcontextprotocol.sdk:mcp:2.2.1'
+    implementation 'com.google.code.gson:gson:2.13.2'
+    implementation 'org.slf4j:slf4j-api:2.0.17'
+}
+
+// The stdio integration test spawns a real server JVM.  Write the spawn classpath
+// to a file at execution time (a system property would risk the Windows command
+// line limit) and pass only the short file path to the test JVM.
+def spawnClasspathFile = layout.buildDirectory.file('mcp-spawn-classpath.txt')
+
+test {
+    systemProperty 'llamarocket.mcp.spawnClasspathFile', spawnClasspathFile.get().asFile.absolutePath
+    systemProperty 'java.awt.headless', 'true'
+
+    doFirst {
+        def file = spawnClasspathFile.get().asFile
+        file.parentFile.mkdirs()
+        file.text = sourceSets.main.runtimeClasspath.asPath
+    }
+}

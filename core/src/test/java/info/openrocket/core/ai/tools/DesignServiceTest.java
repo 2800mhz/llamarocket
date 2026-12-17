@@ -1,4 +1,4 @@
-package info.openrocket.core.ai;
+package info.openrocket.core.ai.tools;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -8,11 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 import com.google.gson.JsonObject;
 
+import info.openrocket.core.document.OpenRocketDocument;
+import info.openrocket.core.masscalc.MassCalculator;
 import info.openrocket.core.rocketcomponent.AxialStage;
 import info.openrocket.core.rocketcomponent.BodyTube;
 import info.openrocket.core.rocketcomponent.MassComponent;
@@ -21,9 +23,9 @@ import info.openrocket.core.rocketcomponent.Rocket;
 import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.startup.OpenRocketCore;
 
-class LlamaRocketDesignServiceTest {
+class DesignServiceTest {
 
-	private final LlamaRocketDesignService service = new LlamaRocketDesignService();
+	private final DesignService service = new DesignService();
 
 	@BeforeAll
 	static void initializeOpenRocket() {
@@ -104,6 +106,19 @@ class LlamaRocketDesignServiceTest {
 		assertTrue(rocket.getSelectedConfiguration().hasRecoveryDevice());
 		assertThrows(IllegalArgumentException.class,
 				() -> service.deleteComponent(rocket, stage.getID().toString()));
+	}
+
+	@Test
+	void designSummaryTotalsAndStabilityArePopulatedForBasicDocument() {
+		DocumentService docService = new DocumentService();
+		OpenRocketDocument doc = docService.create("basic", 0.1);
+		JsonObject summary = docService.summarize(doc, 6);
+		JsonObject totals = summary.getAsJsonObject("totals");
+		assertTrue(totals.has("mass_kg"));
+		assertTrue(totals.get("mass_kg").getAsDouble() > 0.1);
+		assertTrue(MassCalculator.calculateLaunch(doc.getRocket().getSelectedConfiguration()).getMass() > 0.1);
+		JsonObject stability = summary.getAsJsonObject("stability");
+		assertTrue(stability.has("calibers"));
 	}
 
 	private static Rocket rocketWithBody() {

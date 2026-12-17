@@ -83,13 +83,6 @@ class OpenRocketContentHandler extends AbstractElementHandler {
 
 	@Override
 	public void closeElement(String element, HashMap<String, String> attributes, String content, WarningSet warnings) {
-		if (element.equals("qwenChatHistory") && content != null && !content.trim().isEmpty()) {
-			try {
-				com.google.gson.JsonArray arr = com.google.gson.JsonParser.parseString(content).getAsJsonArray();
-				getDocument().setQwenChatHistory(arr);
-			} catch (Exception e) {
-				warnings.add(Warning.fromString("Could not parse Qwen chat history: " + e.getMessage()));
-			}
-		}
+		// Legacy <qwenChatHistory> elements are ignored on load.
 	}
 }

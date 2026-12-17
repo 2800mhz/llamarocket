@@ -267,16 +267,8 @@ private static final Translator trans = Application.getTranslator();
 		vertical.setResizeWeight(0.5);
 		vertical.setTopComponent(tabbedPane);
 		vertical.setBottomComponent(rocketpanel);
-		
-		//// The LlamaRocket AI Assistant Panel
-		info.openrocket.swing.gui.components.QwenAssistantPanel qwenAssistantPanel = new info.openrocket.swing.gui.components.QwenAssistantPanel(this, document);
-		
-		JSplitPane horizontal = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, true);
-		horizontal.setResizeWeight(0.7); // 70% space for rocket design, 30% for AI
-		horizontal.setLeftComponent(vertical);
-		horizontal.setRightComponent(qwenAssistantPanel);
 
-		this.add(horizontal);
+		this.add(vertical);
 
 		// Populate the popup menu
 		{

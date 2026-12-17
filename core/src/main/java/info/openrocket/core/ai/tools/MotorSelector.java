@@ -1,4 +1,4 @@
-package info.openrocket.core.ai;
+package info.openrocket.core.ai.tools;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,16 +15,16 @@ import info.openrocket.core.rocketcomponent.MotorMount;
 /**
  * Deterministic motor pre-filter for LlamaRocket.
  *
- * The language model is intentionally not asked to choose motors for numeric
- * goals.  This class turns the motor database into a small, stable candidate
- * list using physical fit, thrust-to-weight and impulse-per-mass checks.  The UI
- * can then run real OpenRocket simulations for only those candidates.
+ * <p>Turns the motor database into a small, stable candidate list using
+ * physical fit, thrust-to-weight, and impulse-per-mass checks so the host can
+ * run real OpenRocket simulations only on viable candidates.
  */
-public final class LlamaRocketMotorSelector {
+public final class MotorSelector {
+
+	public static final double DIAMETER_TOLERANCE_M = 0.0005;
+	public static final double LENGTH_OVERHANG_ALLOWANCE_M = 0.015;
 
 	private static final double G = 9.80665;
-	private static final double DIAMETER_TOLERANCE_M = 0.0005;
-	private static final double LENGTH_OVERHANG_ALLOWANCE_M = 0.015;
 	private static final double MIN_AVERAGE_TWR = 2.0;
 	private static final double MIN_MAX_TWR = 5.0;
 	private static final double TARGET_IMPULSE_RATIO_SCALE = 1.35;

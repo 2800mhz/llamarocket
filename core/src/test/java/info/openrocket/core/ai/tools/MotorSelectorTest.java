@@ -1,4 +1,4 @@
-package info.openrocket.core.ai;
+package info.openrocket.core.ai.tools;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,9 +10,9 @@ import org.junit.jupiter.api.Test;
 import info.openrocket.core.motor.Motor;
 import info.openrocket.core.rocketcomponent.InnerTube;
 
-class LlamaRocketMotorSelectorTest {
+class MotorSelectorTest {
 
-	private final LlamaRocketMotorSelector selector = new LlamaRocketMotorSelector();
+	private final MotorSelector selector = new MotorSelector();
 
 	@Test
 	void deterministicFiltersRejectBadFitAndLowTwrBeforeSimulation() {
@@ -24,13 +24,13 @@ class LlamaRocketMotorSelectorTest {
 				motor("C6-5", 0.018, 0.070, 8.8, 0.025, 5.0, 14.0),
 				motor("D10-5", 0.018, 0.070, 18.0, 0.045, 10.0, 25.0));
 
-		LlamaRocketMotorSelector.Plan plan = selector.select(0.100, mount, motors, 150.0, 8);
+		MotorSelector.Plan plan = selector.select(0.100, mount, motors, 150.0, 8);
 
 		assertEquals(3, plan.getPhysicalFitCount());
 		assertEquals(2, plan.getTwrPassCount());
 		assertEquals(2, plan.getImpulseRatioPassCount());
 		assertEquals(List.of("C6-5", "D10-5"),
-				plan.getCandidates().stream().map(LlamaRocketMotorSelector.Candidate::getDesignation).toList());
+				plan.getCandidates().stream().map(MotorSelector.Candidate::getDesignation).toList());
 	}
 
 	@Test
@@ -41,12 +41,12 @@ class LlamaRocketMotorSelectorTest {
 				motor("C6-5", 0.018, 0.070, 8.8, 0.025, 5.0, 14.0),
 				motor("B6-4", 0.018, 0.070, 4.5, 0.020, 4.5, 12.0));
 
-		LlamaRocketMotorSelector.Plan first = selector.select(0.100, mount, motors, 150.0, 8);
-		LlamaRocketMotorSelector.Plan second = selector.select(0.100, mount, motors, 150.0, 8);
+		MotorSelector.Plan first = selector.select(0.100, mount, motors, 150.0, 8);
+		MotorSelector.Plan second = selector.select(0.100, mount, motors, 150.0, 8);
 
 		assertEquals(
-				first.getCandidates().stream().map(LlamaRocketMotorSelector.Candidate::getDesignation).toList(),
-				second.getCandidates().stream().map(LlamaRocketMotorSelector.Candidate::getDesignation).toList());
+				first.getCandidates().stream().map(MotorSelector.Candidate::getDesignation).toList(),
+				second.getCandidates().stream().map(MotorSelector.Candidate::getDesignation).toList());
 		assertTrue(first.getCandidates().get(0).getScore() <= first.getCandidates().get(1).getScore());
 	}
 

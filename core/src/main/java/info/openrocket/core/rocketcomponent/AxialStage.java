@@ -110,7 +110,7 @@ public class AxialStage extends ComponentAssembly implements FlightConfigurableC
 		if (null == this.parent) {
 			return -1;
 		} else if (1 == this.getInstanceCount()) {
-			return --this.stageNumber;
+			return this.stageNumber - 1;
 		} else {
 			return this.parent.getStageNumber();
 		}
