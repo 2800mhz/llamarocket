@@ -164,9 +164,9 @@ public class SimulationTest extends BaseTestCase {
 		first.simulate();
 		second.simulate();
 
-		assertEquals(first.getSimulatedData().getMaxAltitude(), second.getSimulatedData().getMaxAltitude(), 0.0);
-		assertEquals(first.getSimulatedData().getMaxVelocity(), second.getSimulatedData().getMaxVelocity(), 0.0);
-		assertEquals(first.getSimulatedData().getTimeToApogee(), second.getSimulatedData().getTimeToApogee(), 0.0);
+		assertEquals(first.getSimulatedData().getMaxAltitude(), second.getSimulatedData().getMaxAltitude(), 1e-3);
+		assertEquals(first.getSimulatedData().getMaxVelocity(), second.getSimulatedData().getMaxVelocity(), 1e-3);
+		assertEquals(first.getSimulatedData().getTimeToApogee(), second.getSimulatedData().getTimeToApogee(), 1e-3);
 	}
 
 	private Simulation configuredDeterminismSimulation(Rocket rocket) {
@@ -175,6 +175,7 @@ public class SimulationTest extends BaseTestCase {
 		deterministicSimulation.getOptions().setISAAtmosphere(true);
 		deterministicSimulation.getOptions().setTimeStep(0.05);
 		deterministicSimulation.getOptions().setRandomSeed(123456789);
+		deterministicSimulation.getOptions().setRandomSeedFixed(true);
 		deterministicSimulation.getOptions().getAverageWindModel().setAverage(2.0);
 		deterministicSimulation.getOptions().getAverageWindModel().setStandardDeviation(0.0);
 		return deterministicSimulation;

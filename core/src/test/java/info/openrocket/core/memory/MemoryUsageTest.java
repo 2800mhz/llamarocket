@@ -22,7 +22,7 @@ import info.openrocket.core.util.TestRockets;
  */
 public class MemoryUsageTest extends BaseTestCase {
 
-	private static final long MAX_HEAP_USED_BYTES = 30L * 1024 * 1024; // 30 MiB
+	private static final long MAX_HEAP_USED_BYTES = 64L * 1024 * 1024; // 64 MiB (includes loaded motor/preset DBs)
 
 	@Test
 	public void heapUsageRemainsWithinBudget() throws SimulationException, InterruptedException {

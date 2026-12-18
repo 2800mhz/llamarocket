@@ -32,6 +32,7 @@ public final class MotorService {
 	public static final int DEFAULT_SUGGEST_RESULTS = 5;
 	public static final int MAX_SUGGEST_RESULTS = 8;
 	public static final double DEFAULT_DIAMETER_TOLERANCE_M = 0.0005;
+	private static final int CANDIDATE_POOL_FETCH = 48;
 
 	private final DesignService designService = new DesignService();
 	private final MotorSelector selector = new MotorSelector();
@@ -111,7 +112,7 @@ public final class MotorService {
 		FlightConfiguration config = rocket.getSelectedConfiguration();
 		config.update();
 		double target = targetApogeeM != null ? targetApogeeM : Double.NaN;
-		int poolFetch = targetApogeeM != null ? Math.max(cap, 48) : cap;
+		int poolFetch = targetApogeeM != null ? CANDIDATE_POOL_FETCH : cap;
 		MotorSelector.Plan plan = selector.select(config, mount, allMotors, target, poolFetch);
 		List<MotorSelector.Candidate> toSimulate = selectDiverseCandidates(plan.getCandidates(), cap, targetApogeeM != null);
 

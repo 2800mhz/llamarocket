@@ -285,6 +285,7 @@ public final class SimulationService {
 	 */
 	public void configureDeterministic(SimulationOptions options) {
 		options.setRandomSeed(DETERMINISTIC_RANDOM_SEED);
+		options.setRandomSeedFixed(true);
 		options.setWindModelType(WindModelType.AVERAGE);
 		options.getAverageWindModel().setStandardDeviation(0.0);
 	}
