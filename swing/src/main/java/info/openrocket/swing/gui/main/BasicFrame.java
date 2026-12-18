@@ -35,12 +35,12 @@ import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Supplier;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
 import javax.swing.JCheckBox;
 import javax.swing.JDialog;
-import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
@@ -62,12 +62,13 @@ import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
-import javax.swing.filechooser.FileFilter;
 import javax.swing.tree.DefaultTreeSelectionModel;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
 
 import info.openrocket.core.preferences.ApplicationPreferences;
+import com.formdev.flatlaf.util.SystemFileChooser.FileFilter;
+
 import info.openrocket.swing.gui.choosers.OptionChooser;
 import info.openrocket.swing.gui.choosers.StorageOptionChooser;
 import info.openrocket.swing.gui.util.UpdateInfoRunner;
@@ -124,6 +125,7 @@ import info.openrocket.swing.gui.dialogs.WarningDialog;
 import info.openrocket.swing.gui.dialogs.optimization.GeneralOptimizationDialog;
 import info.openrocket.swing.gui.dialogs.preferences.PreferencesDialog;
 import info.openrocket.swing.gui.figure3d.photo.PhotoFrame;
+import info.openrocket.swing.gui.figure3d.thumbnail.RocketThumbnail;
 import info.openrocket.swing.gui.help.tours.GuidedTourSelectionDialog;
 import info.openrocket.swing.gui.main.componenttree.ComponentTree;
 import info.openrocket.swing.gui.scalefigure.RocketPanel;
@@ -135,6 +137,7 @@ import info.openrocket.swing.gui.util.OpenFileWorker;
 import info.openrocket.swing.gui.util.SaveFileWorker;
 import info.openrocket.swing.gui.util.SwingPreferences;
 import info.openrocket.swing.gui.util.URLUtil;
+import info.openrocket.swing.gui.widgets.NativeFileChooser;
 import info.openrocket.swing.utils.ComponentPresetEditor;
 import info.openrocket.swing.gui.figureelements.BananaForScale;
 import org.slf4j.Logger;
@@ -147,7 +150,8 @@ private static final Logger log = LoggerFactory.getLogger(BasicFrame.class);
 
 private static final GeneralRocketSaver ROCKET_SAVER = new GeneralRocketSaver();
 private static final int PREVIEW_WIDTH = 1000;
-private static final int PREVIEW_MIN_HEIGHT = 600;
+private static final int PREVIEW_HEIGHT = 600;
+/** The 2D preview can be higher than {@link #PREVIEW_HEIGHT} for wide rockets. */
 private static final int PREVIEW_MAX_HEIGHT = 800;
 
 private static final Translator trans = Application.getTranslator();
@@ -351,7 +355,7 @@ private static final Translator trans = Application.getTranslator();
 
 		this.validate();
 		vertical.setDividerLocation(0.4);
-		designPanel.setDividerLocation(0.4);
+		designPanel.setInitialDividerLocation();
 		setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 		addWindowListener(new WindowAdapter() {
 			@Override
@@ -1466,17 +1470,17 @@ private static final Translator trans = Application.getTranslator();
 	 * @param filter the file filter to use, or null for no filter. E.g. use "RockSim" for RockSim files.
 	 */
 	public static void openAction(Window parent, FileFilter filter) {
-		JFileChooser chooser = new JFileChooser();
+		NativeFileChooser chooser = new NativeFileChooser();
 
 		chooser.addChoosableFileFilter(FileHelper.ALL_DESIGNS_FILTER);
 		chooser.addChoosableFileFilter(filter);
 		chooser.setFileFilter(filter);
 
-		chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		chooser.setFileSelectionMode(NativeFileChooser.FILES_ONLY);
 		chooser.setMultiSelectionEnabled(true);
 		chooser.setCurrentDirectory(Application.getPreferences().getDefaultDirectory());
 		int option = chooser.showOpenDialog(parent);
-		if (option != JFileChooser.APPROVE_OPTION) {
+		if (option != NativeFileChooser.APPROVE_OPTION) {
 			log.info(Markers.USER_MARKER, "Decided not to open files, option=" + option);
 			return;
 		}
@@ -1669,7 +1673,11 @@ private static final Translator trans = Application.getTranslator();
 			((BasicFrame) parent).closeIfReplaceable();
 		}
 		if (openRocketConfigDialog) {
-			SwingUtilities.invokeLater(() -> ComponentConfigDialog.showDialog(frame, doc, doc.getRocket()));
+			SwingUtilities.invokeLater(() -> {
+				ComponentConfigDialog.showDialog(frame, doc, doc.getRocket());
+				// This dialog is mostly read and dismissed, so let Enter close it right away.
+				ComponentConfigDialog.focusOkButton();
+			});
 		}
 
 		return frame;
@@ -1726,11 +1734,11 @@ private static final Translator trans = Application.getTranslator();
 
 		int option = chooser.showSaveDialog(BasicFrame.this);
 
-		if (option != JFileChooser.APPROVE_OPTION) {
+		if (option != NativeFileChooser.APPROVE_OPTION) {
 			log.info(Markers.USER_MARKER, "User decided not to save, option=" + option);
 			return null;
 		}
-		if(chooser.getAccessory() instanceof OptionChooser optionChooser){
+		if(chooser.getOptionsPanel() instanceof OptionChooser optionChooser){
 			optionChooser.storeOptions(document,prefs);
 		}
 
@@ -1765,13 +1773,13 @@ private static final Translator trans = Application.getTranslator();
 
 	public boolean exportRASAeroAction() {
 		try {
-			File file = openFileSaveAsDialog(FileType.RASAERO);
-			if (file == null) {
+			File selectedFile = openFileSaveAsDialog(FileType.RASAERO);
+			if (selectedFile == null) {
 				return false;
 			}
 
-			file = FileHelper.forceExtension(file, RASAeroCommonConstants.FILE_EXTENSION);
-			if (FileHelper.confirmWrite(file, BasicFrame.this)) {
+			File file = FileHelper.forceExtension(selectedFile, RASAeroCommonConstants.FILE_EXTENSION);
+			if (FileHelper.confirmWrite(file, selectedFile, BasicFrame.this)) {
 				boolean result = saveAsRASAero(file);
 				if (!result) {
 					file.delete();
@@ -1859,6 +1867,7 @@ private static final Translator trans = Application.getTranslator();
 			// Do not update the save state of the document.
 			return errors.isEmpty();
 		} catch (IOException e) {
+			showSaveError(file, e);
 			return false;
 		} catch (DecalNotFoundException decex) {
 			DecalImage decal = decex.getDecal();
@@ -1880,13 +1889,13 @@ private static final Translator trans = Application.getTranslator();
 	*/
 	public boolean exportRockSimAction() {
 		try {
-			File file = openFileSaveAsDialog(FileType.ROCKSIM);
-			if (file == null) {
+			File selectedFile = openFileSaveAsDialog(FileType.ROCKSIM);
+			if (selectedFile == null) {
 				return false;
 			}
 
-			file = FileHelper.forceExtension(file, "rkt");
-			if (FileHelper.confirmWrite(file, BasicFrame.this)) {
+			File file = FileHelper.forceExtension(selectedFile, "rkt");
+			if (FileHelper.confirmWrite(file, selectedFile, BasicFrame.this)) {
 				return saveAsRockSim(file);
 			}
 			return false;
@@ -1944,9 +1953,24 @@ private static final Translator trans = Application.getTranslator();
 	private boolean saveRockSimFile(File file, StorageOptions options) {
 		try {
 			ROCKET_SAVER.save(file, document, options);
+
+			WarningSet warnings = ROCKET_SAVER.getWarnings();
+			if (!warnings.isEmpty()) {
+				WarningDialog.showWarnings(BasicFrame.this,
+						new Object[]{
+								//	//	The following problems were encountered while saving
+								trans.get("BasicFrame.WarningDialog.saving.txt1") + " '" + file.getName() + "'.",
+								//	//	Some design features may not have been exported correctly.
+								trans.get("BasicFrame.WarningDialog.saving.txt2")
+						},
+						////	Warnings while saving file
+						trans.get("BasicFrame.WarningDialog.saving.title"),
+						warnings);
+			}
 			// Do not update the save state of the document.
 			return true;
 		} catch (IOException e) {
+			showSaveError(file, e);
 			return false;
 		} catch (DecalNotFoundException decex) {
 			DecalImage decal = decex.getDecal();
@@ -1960,6 +1984,22 @@ private static final Translator trans = Application.getTranslator();
 
 	////	END ROCKSIM Save/Export Action
 
+	/**
+	 * Tell the user that a design could not be written to a file.
+	 *
+	 * @param file the file that was being written
+	 * @param e the error that stopped the write
+	 */
+	private void showSaveError(File file, IOException e) {
+		log.warn("An I/O error occurred while saving " + file, e);
+		JOptionPane.showMessageDialog(BasicFrame.this, new String[] {
+				////	An I/O error occurred while saving
+				trans.get("BasicFrame.SaveError.txt") + " '" + file.getName() + "':",
+				e.getMessage() },
+				////	Saving failed
+				trans.get("BasicFrame.SaveError.title"), JOptionPane.ERROR_MESSAGE);
+	}
+
 
 	////	BEGIN WAVEFRONT OBJ Save/Export Action
 	/**
@@ -1969,15 +2009,15 @@ private static final Translator trans = Application.getTranslator();
 	 */
 	public boolean exportWavefrontOBJAction() {
 		try {
-			File file = openFileSaveAsDialog(FileType.WAVEFRONT_OBJ, getSelectedComponents());
-			if (file == null) {
+			File selectedFile = openFileSaveAsDialog(FileType.WAVEFRONT_OBJ, getSelectedComponents());
+			if (selectedFile == null) {
 				return false;
 			}
 
-			file = FileHelper.forceExtension(file, "obj");
+			File file = FileHelper.forceExtension(selectedFile, "obj");
 			OBJExportOptions options = document.getDefaultOBJOptions();
 			boolean isExportAsSeparateFiles = options.isExportAsSeparateFiles();
-			if (isExportAsSeparateFiles || FileHelper.confirmWrite(file, BasicFrame.this)) {		// No overwrite warning for separate files
+			if (isExportAsSeparateFiles || FileHelper.confirmWrite(file, selectedFile, BasicFrame.this)) {		// No overwrite warning for separate files
 				return saveAsWavefrontOBJ(file);
 			}
 			return false;
@@ -2001,7 +2041,12 @@ private static final Translator trans = Application.getTranslator();
 		WarningSet warnings = new WarningSet();
 		OBJExporterFactory exporter = new OBJExporterFactory(getSelectedComponents(), rocket.getSelectedConfiguration(),
 				file, options, warnings);
-		exporter.doExport();
+		try {
+			exporter.doExport();
+		} catch (IOException e) {
+			showSaveError(file, e);
+			return false;
+		}
 
 		// Show warning dialog
 		if (!warnings.isEmpty()) {
@@ -2047,7 +2092,7 @@ private static final Translator trans = Application.getTranslator();
 			SVGExportOptions options = optionsDialog.getExportOptions();
 
 			// Now show file chooser
-			JFileChooser chooser = new JFileChooser();
+			NativeFileChooser chooser = new NativeFileChooser();
 			chooser.setFileFilter(FileHelper.SVG_FILTER);
 
 			SwingPreferences swingPrefs = (SwingPreferences) Application.getPreferences();
@@ -2088,12 +2133,12 @@ private static final Translator trans = Application.getTranslator();
 			File parentDir = defaultDir != null ? defaultDir : new File(System.getProperty("user.home", "."));
 			chooser.setSelectedFile(new File(parentDir, defaultName + fileSuffix));
 
-			if (chooser.showSaveDialog(BasicFrame.this) != JFileChooser.APPROVE_OPTION) {
+			if (chooser.showSaveDialog(BasicFrame.this) != NativeFileChooser.APPROVE_OPTION) {
 				return;
 			}
 
 			File target = FileHelper.forceExtension(chooser.getSelectedFile(), "svg");
-			if (!FileHelper.confirmWrite(target, BasicFrame.this)) {
+			if (!FileHelper.confirmWrite(target, chooser.getSelectedFile(), BasicFrame.this)) {
 				return;
 			}
 
@@ -2172,13 +2217,13 @@ private static final Translator trans = Application.getTranslator();
 			// Open dialog for saving rocket info
 			showSaveRocketInfoDialog();
 
-			File file = openFileSaveAsDialog(FileType.OPENROCKET);
-			if (file == null) {
+			File selectedFile = openFileSaveAsDialog(FileType.OPENROCKET);
+			if (selectedFile == null) {
 				return false;
 			}
 
-			file = FileHelper.forceExtension(file, "ork");
-			boolean result = FileHelper.confirmWrite(file, BasicFrame.this) && saveAsOpenRocket(file);
+			File file = FileHelper.forceExtension(selectedFile, "ork");
+			boolean result = FileHelper.confirmWrite(file, selectedFile, BasicFrame.this) && saveAsOpenRocket(file);
 			if (result) {
 				MRUDesignFile opts = MRUDesignFile.getInstance();
 				opts.addFile(file.getAbsolutePath());
@@ -2201,10 +2246,9 @@ private static final Translator trans = Application.getTranslator();
 		JDialog dialog = new JDialog();
 		SaveDesignInfoPanel panel = new SaveDesignInfoPanel(document, rocket, dialog);
 		dialog.setContentPane(panel);
-		dialog.pack();
 		dialog.setTitle(trans.get("BasicFrame.lbl.SaveRocketInfo"));
 		dialog.setModal(true);
-		dialog.setLocationRelativeTo(null);
+		GUIUtil.setDisposableDialogOptions(dialog, null);
 		dialog.setVisible(true);
 	}
 
@@ -2226,16 +2270,28 @@ private static final Translator trans = Application.getTranslator();
 			return false;
 		}
 
-		// Generate file preview image
-		byte[] previewImage = generatePreviewImage();
-		if (previewImage != null) {
-			document.getDefaultStorageOptions().setPreviewImage(previewImage);
-		} else {
-			document.getDefaultStorageOptions().clearPreviewImage();
+		// Prepare the file preview and thumbnail on the EDT, then render them while the save worker runs, so the UI
+		// stays responsive. A design that cannot be rendered is still saved, just without the
+		// images.
+		Supplier<byte[]> previewRenderer = null;
+		try {
+			previewRenderer = prepareFilePreview();
+		} catch (RuntimeException e) {
+			log.warn("Could not prepare the file preview", e);
 		}
+		Supplier<byte[]> thumbnailRenderer = null;
+		if (prefs.getSaveFileThumbnail() && rocketpanel != null) {
+			try {
+				thumbnailRenderer = rocketpanel.prepareFileThumbnail(RocketThumbnail.DEFAULT_SIZE);
+			} catch (RuntimeException e) {
+				log.warn("Could not prepare the file thumbnail", e);
+			}
+		}
+		document.getDefaultStorageOptions().clearPreviewImage();
+		document.getDefaultStorageOptions().clearThumbnailImage();
 
 		document.getDefaultStorageOptions().setFileType(FileType.OPENROCKET);
-		SaveFileWorker worker = new SaveFileWorker(document, file, ROCKET_SAVER);
+		SaveFileWorker worker = new SaveFileWorker(document, file, ROCKET_SAVER, previewRenderer, thumbnailRenderer);
 
 		if (!SwingWorkerDialog.runWorker(BasicFrame.this, "Saving file",
 				"Writing " + file.getName() + "...", worker)) {
@@ -2284,28 +2340,19 @@ private static final Translator trans = Application.getTranslator();
 	}
 
 	/**
-	 * Generate a file preview image for saving in the design file.
-	 * @return the PNG image data, or null if no preview could be generated
+	 * Prepare the file preview in the view chosen in the preferences.
+	 * @return the preview renderer, or null if no preview is stored
 	 */
-	private byte[] generatePreviewImage() {
+	private Supplier<byte[]> prepareFilePreview() {
 		if (rocketpanel == null) {
 			return null;
 		}
-
-		String viewPreference = prefs.getString(ApplicationPreferences.FILE_PREVIEW_VIEW_TYPE,
-				RocketPanel.VIEW_TYPE.SideView.name());
-		RocketPanel.VIEW_TYPE previewView = RocketPanel.VIEW_TYPE.fromName(viewPreference);
-		if (previewView == null) {
-			previewView = RocketPanel.VIEW_TYPE.SideView;
-		}
-
-		byte[] previewBytes = rocketpanel.createPreviewPng(previewView, PREVIEW_WIDTH, PREVIEW_MIN_HEIGHT, PREVIEW_MAX_HEIGHT);
-		if (previewBytes == null || previewBytes.length == 0) {
-			return null;
-		}
-		return previewBytes;
+		return switch (prefs.getFilePreviewMode()) {
+			case VIEW_3D -> rocketpanel.prepare3DFilePreview(PREVIEW_WIDTH, PREVIEW_HEIGHT);
+			case VIEW_2D -> rocketpanel.prepare2DFilePreview(PREVIEW_WIDTH, PREVIEW_HEIGHT, PREVIEW_MAX_HEIGHT);
+			case NONE -> null;
+		};
 	}
-
 
 	private boolean closeAction() {
 		if (!document.isSaved()) {

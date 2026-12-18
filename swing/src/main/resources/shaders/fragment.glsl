@@ -17,6 +17,10 @@ in mediump vec4 v_lightSpacePos;
 uniform int renderStyle; // 0: solid, 1: textured
 uniform mediump vec3 objectColor;
 uniform int hasTexture;
+// Sticker edge mode: the image is drawn once and the paint shows outside its [0,1] UV range.
+// Done here rather than with a transparent GL_CLAMP_TO_BORDER, which turns opaque black for
+// textures without an alpha channel.
+uniform bool textureSticker;
 uniform sampler2D textureSampler;
 uniform mat4 model;
 // transpose(inverse(mat3(model))), supplied by the CPU rather than derived here:
@@ -31,6 +35,8 @@ uniform float roughnessStrength;
 uniform mediump vec3 viewPos;
 uniform mediump vec3 materialSpecular;
 uniform bool isUnlit;
+// How much unlit surfaces darken where they turn away from the viewer (0 = not at all).
+uniform float unlitViewShading;
 uniform float ambientLightFactor;
 uniform float opacity;  // 0.0 = fully transparent, 1.0 = fully opaque
 uniform bool textureOpacityAffectsAlpha;
@@ -360,6 +366,13 @@ void main()
     // Texture handling
     if (renderStyle == 1 && hasTexture == 1) { // 1 = TEXTURED
         vec4 texColor = texture(textureSampler, materialTexCoord);
+        if (textureSticker) {
+            // Antialiased coverage mask: 1 inside the unit square, fading to 0 over one pixel.
+            vec2 edgeWidth = max(fwidth(materialTexCoord), vec2(1e-6));
+            vec2 inside = clamp(min(materialTexCoord, 1.0 - materialTexCoord) / edgeWidth + 0.5,
+                    0.0, 1.0);
+            texColor.a *= inside.x * inside.y;
+        }
         float textureAlpha = adjustTextureCoverage(texColor.a);
         if (textureOpacityAffectsAlpha) {
             surfaceColor.rgb = mix(surfaceColor.rgb, texColor.rgb, textureAlpha);
@@ -378,6 +391,11 @@ void main()
     vec3 finalColor;
     if (isUnlit) {
         finalColor = surfaceColor.rgb;
+        if (unlitViewShading > 0.0) {
+            float facing = abs(dot(normalize(v_normal), normalize(viewPos - v_fragPos)));
+            // The darkening is defined on display (sRGB) values; colours here are linear.
+            finalColor *= pow(1.0 - unlitViewShading * (1.0 - facing), 2.2);
+        }
     } else {
         vec3 norm = normalize(v_normal);
         if (enableRoughnessBump) {
@@ -413,10 +431,12 @@ void main()
 
             // Specular
             vec3 specular = vec3(0.0);
-            if (shine > 0.0) {
-                vec3 reflectDir = reflect(-lightDir, norm);
+            if (shine > 0.0 && diff > 0.0) {
+                // Blinn-Phong: the half-vector lobe is about four times wider than a
+                // Phong lobe with the same exponent, which keeps glossy highlights broad.
+                vec3 halfwayDir = normalize(lightDir + viewDir);
                 float spec_power = shine * 256.0 + 1.0;
-            float spec = pow(max(dot(viewDir, reflectDir), 0.0), spec_power);
+            float spec = pow(max(dot(norm, halfwayDir), 0.0), spec_power);
             vec3 tintedSpecularColor = mix(materialSpecular, surfaceColor.rgb, 0.3);
             specular = shine * spec * tintedSpecularColor * currentLight.color * attenuation;
         }

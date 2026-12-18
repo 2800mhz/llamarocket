@@ -75,7 +75,7 @@ The following file format versions exist:
       Added <maxtime> attribute to simulation conditions.
       Added <designtype> and  <kitname> to <rocket> element.
 
-1.11: Introduced with OpenRocket 26.XX.
+1.11: Introduced with OpenRocket 26.11.
       Added <simulationsteppermethod> to <simulation >element.
       Added simulation.table.hiddenColumns document preference for simulation table column visibility.
       Include a file preview image of the 2D side view in the .ork zip file ('preview.png').
@@ -106,3 +106,7 @@ The following file format versions exist:
                 <series symbol="Vz" red="0" green="100" blue="200" alpha="255"/>
               </plotappearance>
       Increased decimal precision of simulation <flightdata>, <event>, and <datapoint> values to 6 digits after the decimal point.
+      Added optional per-simulation landing-dispersion settings
+      (<landingdispersion>). The element records the run count and master seed,
+      with one <uncertainty> child per dispersed parameter. Spreads are stored in
+      OpenRocket internal SI units.

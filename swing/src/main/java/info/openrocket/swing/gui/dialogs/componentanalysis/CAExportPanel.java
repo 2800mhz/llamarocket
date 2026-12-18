@@ -15,7 +15,6 @@ import info.openrocket.swing.gui.widgets.SaveFileChooser;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JButton;
-import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -193,20 +192,26 @@ public class CAExportPanel extends CSVExportPanel<CADataType> {
 		}
 	}
 
+	static List<CADataType> findSelectedTypesWithNoComponents(CADataType[] types, boolean[] selected,
+															  Map<CADataType, List<RocketComponent>> selectedComponentsMap) {
+		List<CADataType> typesWithNoComponents = new ArrayList<>();
+		for (int i = 0; i < selected.length; i++) {
+			if (selected[i]) {
+				List<RocketComponent> selectedComponents = selectedComponentsMap.get(types[i]);
+				if (selectedComponents == null || selectedComponents.isEmpty()) {
+					typesWithNoComponents.add(types[i]);
+				}
+			}
+		}
+		return typesWithNoComponents;
+	}
+
 	@Override
 	public boolean doExport() {
 		CADataBranch branch = this.parent.runParameterSweep();
 
 		// Check for data types with no selected components
-		List<CADataType> typesWithNoComponents = new ArrayList<>();
-		for (int i = 0; i < selected.length; i++) {
-			if (selected[i]) {
-				List<RocketComponent> selectedComponents = this.selectedComponentsMap.get(types[i]);
-				if (!selectedComponents.isEmpty()) {
-					typesWithNoComponents.add(types[i]);
-				}
-			}
-		}
+		List<CADataType> typesWithNoComponents = findSelectedTypesWithNoComponents(types, selected, selectedComponentsMap);
 
 		// Show warning dialog if there are data types with no selected components
 		if (!typesWithNoComponents.isEmpty()) {
@@ -230,11 +235,11 @@ public class CAExportPanel extends CSVExportPanel<CADataType> {
 			}
 		}
 
-		JFileChooser chooser = new SaveFileChooser();
+		SaveFileChooser chooser = new SaveFileChooser();
 		chooser.setFileFilter(FileHelper.CSV_FILTER);
 		chooser.setCurrentDirectory(Application.getPreferences().getDefaultDirectory());
 
-		if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION)
+		if (chooser.showSaveDialog(this) != SaveFileChooser.APPROVE_OPTION)
 			return false;
 
 		File file = chooser.getSelectedFile();
@@ -242,7 +247,7 @@ public class CAExportPanel extends CSVExportPanel<CADataType> {
 			return false;
 
 		file = FileHelper.forceExtension(file, "csv");
-		if (!FileHelper.confirmWrite(file, this)) {
+		if (!FileHelper.confirmWrite(file, chooser.getSelectedFile(), this)) {
 			return false;
 		}
 

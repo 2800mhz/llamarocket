@@ -41,6 +41,7 @@ import javax.swing.border.TitledBorder;
 import info.openrocket.core.document.Attachment;
 import info.openrocket.core.util.Invalidatable;
 import info.openrocket.swing.gui.components.ColorChooserButton;
+import info.openrocket.swing.gui.components.EdgeModeComboBox;
 import info.openrocket.swing.gui.util.Icons;
 import info.openrocket.swing.gui.widgets.PlaceholderTextField;
 import net.miginfocom.swing.MigLayout;
@@ -235,7 +236,7 @@ public class AppearancePanel extends JPanel implements Invalidatable, Invalidati
 	 * @param order component traversal order object of the component config dialog
 	 */
 	public AppearancePanel(final OpenRocketDocument document, final RocketComponent c, final JDialog parent, List<Component> order) {
-		super(new MigLayout("fillx", "[grow]"));
+		super(new MigLayout("fillx, ins rel", "[grow]"));
 
 		this.order = order;
 		defaultAppearance = DefaultAppearance.getDefaultAppearance(c);
@@ -338,7 +339,7 @@ public class AppearancePanel extends JPanel implements Invalidatable, Invalidati
 		final JButton saveAsDefault;
 
 		// 2D Figure Style Section
-		final JPanel panel = new JPanel(new MigLayout("fillx, ins unrel unrel rel unrel", "[150][grow][150][grow]"));
+		final JPanel panel = new JPanel(new MigLayout("fillx, ins 0 rel 0 rel", "[150][grow][150][grow]"));
 		final TitledBorder border = BorderFactory.createTitledBorder(trans.get("AppearanceCfg.TitledBorder.2DFigureStyle"));
 		panel.setBorder(border);
 		add(panel, "growx, pushx, wrap");
@@ -423,7 +424,7 @@ public class AppearancePanel extends JPanel implements Invalidatable, Invalidati
 	private void add3DFigureWidgets(OpenRocketDocument document, RocketComponent c, JDialog parent,
 									List<Component> order, boolean allInsideColor) {
 		// 3D Figure Style Section
-		final JPanel panel = new JPanel(new MigLayout("fillx, ins unrel unrel rel unrel", "[150][grow][150][grow]"));
+		final JPanel panel = new JPanel(new MigLayout("fillx, ins 0 rel 0 rel", "[150][grow][150][grow]"));
 		final TitledBorder border = BorderFactory.createTitledBorder(trans.get("AppearanceCfg.TitledBorder.3DAppearance"));
 		panel.setBorder(border);
 		add(panel, "growx, pushx, wrap");
@@ -852,7 +853,7 @@ public class AppearancePanel extends JPanel implements Invalidatable, Invalidati
 				EdgeMode.values().length);
 		em = new EnumModel<>(builder, "EdgeMode", list);
 		register(em);
-		JComboBox<EdgeMode> combo = new JComboBox<>(em);
+		EdgeModeComboBox combo = new EdgeModeComboBox(em);
 		mDefault.addEnableComponent(combo, false);
 		panel.add(combo, "wrap");
 		order.add(combo);

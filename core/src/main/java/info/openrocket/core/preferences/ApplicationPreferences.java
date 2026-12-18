@@ -3,15 +3,19 @@ package info.openrocket.core.preferences;
 import java.awt.Color;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EventListener;
 import java.util.EventObject;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import info.openrocket.core.arch.SystemInfo;
 import info.openrocket.core.database.Databases;
+import info.openrocket.core.document.FilePreviewMode;
+import info.openrocket.core.document.SaveSimulationDataMode;
 import info.openrocket.core.file.wavefrontobj.Axis;
 import info.openrocket.core.file.wavefrontobj.CoordTransform;
 import info.openrocket.core.file.wavefrontobj.ObjUtils;
@@ -75,7 +79,6 @@ public abstract class ApplicationPreferences implements ChangeSource, ORPreferen
 	public static final String EXPORT_COMMENT_CHARACTER = "ExportCommentCharacter";
 	public static final String USER_LOCAL = "locale";
 	public static final String DEFAULT_DIRECTORY = "defaultDirectory";
-	public static final String FILE_PREVIEW_VIEW_TYPE = "FilePreviewViewType";
 
 	public static final String PLOT_SHOW_POINTS = "ShowPlotPoints";
     public static final String PLOT_SHOW_EVENTS = "ShowPlotEvents";
@@ -94,6 +97,7 @@ public abstract class ApplicationPreferences implements ChangeSource, ORPreferen
 	public static final String MOTOR_DIAMETER_FILTER = "MotorDiameterMatch";
 	public static final String MOTOR_HIDE_SIMILAR = "MotorHideSimilar";
 	public static final String MOTOR_HIDE_UNAVAILABLE = "MotorHideUnavailable";
+	public static final String EXCLUDED_MOTOR_SOURCES_KEY = "ExcludedMotorSources";
 
 	public static final String MOTOR_NAME_COLUMN = "MotorNameColumn";
 
@@ -127,6 +131,9 @@ public abstract class ApplicationPreferences implements ChangeSource, ORPreferen
 	private static final String SHOW_MARKERS = "ShowMarkers";
 	private static final String SHOW_RASAERO_FORMAT_WARNING = "ShowRASAeroFormatWarning";
 	private static final String SHOW_ROCKSIM_FORMAT_WARNING = "ShowRockSimFormatWarning";
+	private static final String SAVE_SIMULATION_DATA_MODE = "SaveSimulationDataMode";
+	private static final String FILE_PREVIEW_MODE = "FilePreviewMode";
+	private static final String SAVE_FILE_THUMBNAIL = "SaveFileThumbnail";
 	private static final String EXPORT_USER_DIRECTORIES = "ExportUserDirectories";
 	private static final String EXPORT_WINDOW_INFORMATION = "ExportWindowInformation";
 
@@ -490,6 +497,39 @@ public abstract class ApplicationPreferences implements ChangeSource, ORPreferen
 	
 	public final void setShowRockSimFormatWarning(boolean check) {
 		this.putBoolean(SHOW_ROCKSIM_FORMAT_WARNING, check);
+	}
+
+	/**
+	 * Returns which simulated data to store when saving a design, or whether to ask the user.
+	 */
+	public final SaveSimulationDataMode getSaveSimulationDataMode() {
+		return this.getEnum(SAVE_SIMULATION_DATA_MODE, SaveSimulationDataMode.ASK);
+	}
+
+	public final void setSaveSimulationDataMode(SaveSimulationDataMode mode) {
+		this.putEnum(SAVE_SIMULATION_DATA_MODE, mode);
+	}
+
+	/**
+	 * Returns which view of the rocket to store as the preview image in design files, if any.
+	 */
+	public final FilePreviewMode getFilePreviewMode() {
+		return this.getEnum(FILE_PREVIEW_MODE, FilePreviewMode.VIEW_3D);
+	}
+
+	public final void setFilePreviewMode(FilePreviewMode mode) {
+		this.putEnum(FILE_PREVIEW_MODE, mode);
+	}
+
+	/**
+	 * Returns whether to store a thumbnail image for file icons in design files.
+	 */
+	public final boolean getSaveFileThumbnail() {
+		return this.getBoolean(SAVE_FILE_THUMBNAIL, true);
+	}
+
+	public final void setSaveFileThumbnail(boolean save) {
+		this.putBoolean(SAVE_FILE_THUMBNAIL, save);
 	}
 
 	public final boolean getExportUserDirectories() {
@@ -946,7 +986,7 @@ public abstract class ApplicationPreferences implements ChangeSource, ORPreferen
 
 	/**
 	 * Enable/Disable showing a 'save rocket information' dialog after saving a new design file.
-	 * @return true if the 'save rocket information' dialog should be shown.
+	 * @param enabled true if the 'save rocket information' dialog should be shown.
 	 */
 	public final void setShowSaveRocketInfo(boolean enabled) {
 		this.putBoolean(SHOW_SAVE_ROCKET_INFO, enabled);
@@ -1063,6 +1103,42 @@ public abstract class ApplicationPreferences implements ChangeSource, ORPreferen
 	 */
 	public void setMotorNameColumn(boolean value) {
 		putBoolean(ApplicationPreferences.MOTOR_NAME_COLUMN, value);
+	}
+
+	/**
+	 * Returns the preference keys of motor sources excluded in the motor selection filter.
+	 * Empty by default so all motor sources are checked.
+	 */
+	public List<String> getExcludedMotorSources() {
+		String value = getString(EXCLUDED_MOTOR_SOURCES_KEY, "");
+		if (value == null || value.isEmpty()) {
+			return new ArrayList<>();
+		}
+		List<String> result = new ArrayList<>();
+		for (String part : value.split(Pattern.quote(SPLIT_CHARACTER))) {
+			String trimmed = part.trim();
+			if (!trimmed.isEmpty()) {
+				result.add(trimmed);
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Persists the preference keys of motor sources excluded in the motor selection filter.
+	 */
+	public void setExcludedMotorSources(Collection<String> excludedSources) {
+		if (excludedSources == null || excludedSources.isEmpty()) {
+			putString(EXCLUDED_MOTOR_SOURCES_KEY, "");
+			return;
+		}
+		List<String> cleaned = new ArrayList<>();
+		for (String key : excludedSources) {
+			if (key != null && !key.isBlank()) {
+				cleaned.add(key.trim());
+			}
+		}
+		putString(EXCLUDED_MOTOR_SOURCES_KEY, String.join(SPLIT_CHARACTER, cleaned));
 	}
 	
 	/**

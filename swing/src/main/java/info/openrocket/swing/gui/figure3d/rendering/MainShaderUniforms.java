@@ -18,6 +18,7 @@ public final class MainShaderUniforms {
 	public final int fogEnabled;
 	public final int fogDensity;
 	public final int isUnlit;
+	public final int unlitViewShading;
 	public final int ambientLightFactor;
 	public final int objectColor;
 	public final int materialSpecular;
@@ -34,6 +35,7 @@ public final class MainShaderUniforms {
 	public final int textureTransformMatrix;
 	public final int textureSampler;
 	public final int hasTexture;
+	public final int textureSticker;
 	public final int forceWhite;
 	public final int enableRoughnessBump;
 	public final int hideInnerSurfaces;
@@ -53,6 +55,7 @@ public final class MainShaderUniforms {
 		this.fogColor = shader.requireUniformLocation("fogColor");
 		this.fogDensity = shader.requireUniformLocation("fogDensity");
 		this.isUnlit = shader.requireUniformLocation("isUnlit");
+		this.unlitViewShading = shader.requireUniformLocation("unlitViewShading");
 		this.ambientLightFactor = shader.requireUniformLocation("ambientLightFactor");
 		this.objectColor = shader.requireUniformLocation("objectColor");
 		this.materialSpecular = shader.requireUniformLocation("materialSpecular");
@@ -69,6 +72,7 @@ public final class MainShaderUniforms {
 		this.textureTransformMatrix = shader.requireUniformLocation("textureTransformMatrix");
 		this.textureSampler = shader.requireUniformLocation("textureSampler");
 		this.hasTexture = shader.requireUniformLocation("hasTexture");
+		this.textureSticker = shader.requireUniformLocation("textureSticker");
 		this.forceWhite = shader.requireUniformLocation("forceWhite");
 		this.enableRoughnessBump = shader.requireUniformLocation("enableRoughnessBump");
 		this.hideInnerSurfaces = shader.requireUniformLocation("hideInnerSurfaces");

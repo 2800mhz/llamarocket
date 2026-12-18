@@ -16,6 +16,7 @@ import info.openrocket.core.rocketcomponent.Rocket;
 import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.rocketcomponent.SymmetricComponent;
 import info.openrocket.core.rocketcomponent.Transition;
+import info.openrocket.core.rocketcomponent.TubeFinSet;
 import info.openrocket.core.util.BugException;
 import info.openrocket.core.util.Coordinate;
 import info.openrocket.core.util.CoordinateIF;
@@ -237,7 +238,9 @@ public final class RocketMeshBuilder {
 		for (Vertex vertex : source) {
 			Vector2f textureCoordinates = new Vector2f(vertex.texCoords);
 			if (vertex.surfaceID == RenderingConstants.SURFACE_ID_RIGHT) {
-				textureCoordinates.x = 1.0f - textureCoordinates.x;
+				// Match OpenRocket 24.12's FinRenderer, which scaled right-side U by -1/spanX
+				// around minX (mapping [0, 1] to [-1, 0]) rather than shifting to 1 - u.
+				textureCoordinates.x = -textureCoordinates.x;
 			}
 			mirrored.add(new Vertex(new Vector3f(vertex.position), new Vector3f(vertex.normal),
 					textureCoordinates, vertex.surfaceID));
@@ -458,11 +461,22 @@ public final class RocketMeshBuilder {
 				.rotateX(-(float)ang.getX())
 				.rotateY(-(float)ang.getY())
 				.rotateZ(-(float)ang.getZ());
+		if (component instanceof FinSet finSet) {
+			// The instance location already includes the offset from canting about the mid-chord,
+			// so the fin only needs to be rotated about its own root leading edge here.
+			rotationMatrix.rotateY(-(float) finSet.getCantAngle());
+		}
 
-		return new Matrix4f()
+		Matrix4f modelMatrix = new Matrix4f()
 				.translate(positionInEngineCS)
 				.mul(rotationMatrix)
 				.scale(worldScale);
+		if (component instanceof TubeFinSet tubeFinSet) {
+			// TubeFinSet instance origins sit on the parent body's outer surface; shift each tube
+			// outward along its rotated local +Y axis so it sits tangent to the body tube.
+			modelMatrix.translate(0.0f, (float) tubeFinSet.getOuterRadius(), 0.0f);
+		}
+		return modelMatrix;
 	}
 
 	private static Mesh createComponentMesh(RocketComponent component, RenderingConfiguration config) {
